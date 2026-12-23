@@ -4,5 +4,3 @@ dist-ssr
 *.local
 .env
 .env.*
-.DS_Store
-Thumbs.db
