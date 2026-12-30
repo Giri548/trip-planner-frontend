@@ -10,16 +10,24 @@ export default function Register() {
   const [password, setPassword] = useState('');
   const [confirm, setConfirm] = useState('');
   const [error, setError] = useState('');
+  const [submitting, setSubmitting] = useState(false);
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
     if (password !== confirm) {
       setError('Passwords do not match.');
       return;
     }
     setError('');
-    register({ name, email });
-    navigate('/dashboard');
+    setSubmitting(true);
+    try {
+      await register({ name, email, password });
+      navigate('/dashboard');
+    } catch (err) {
+      setError(err?.message || 'Unable to create account.');
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
@@ -37,7 +45,11 @@ export default function Register() {
               </p>
             </div>
 
-            {error && <div className="alert alert-danger py-2 small">{error}</div>}
+            {error && (
+              <div className="alert alert-danger py-2 small" role="alert">
+                {error}
+              </div>
+            )}
 
             <form onSubmit={handleSubmit}>
               <div className="mb-3">
@@ -69,8 +81,8 @@ export default function Register() {
                 <input
                   type="password"
                   className="form-control"
-                  placeholder="Create a password"
-                  minLength={6}
+                  placeholder="Create a password (min 8 characters)"
+                  minLength={8}
                   required
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
@@ -89,8 +101,12 @@ export default function Register() {
                 />
               </div>
 
-              <button type="submit" className="btn btn-tripora-primary w-100 py-2 mb-3">
-                Register Account
+              <button
+                type="submit"
+                className="btn btn-tripora-primary w-100 py-2 mb-3"
+                disabled={submitting}
+              >
+                {submitting ? 'Creating Account...' : 'Register Account'}
               </button>
 
               <p className="text-center small text-muted mb-0">

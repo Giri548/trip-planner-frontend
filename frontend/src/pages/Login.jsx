@@ -3,23 +3,33 @@ import { Link, useNavigate } from 'react-router-dom';
 import { useApp } from '../context/AppContext';
 
 export default function Login() {
-  const { login, showToast } = useApp();
+  const { login, showToast, apiOnline } = useApp();
   const navigate = useNavigate();
   const [email, setEmail] = useState('aarav@tripora.com');
-  const [password, setPassword] = useState('password123');
+  const [password, setPassword] = useState('');
   const [role, setRole] = useState('User');
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState('');
   const [forgotMode, setForgotMode] = useState(false);
   const [resetEmail, setResetEmail] = useState('');
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    login(email, role);
-    navigate(role === 'Admin' ? '/admin' : '/dashboard');
+    setError('');
+    setSubmitting(true);
+    try {
+      const user = await login(email, password, role);
+      navigate(user?.role === 'Admin' ? '/admin' : '/dashboard');
+    } catch (err) {
+      setError(err?.message || 'Unable to sign in. Please check your credentials.');
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   const handleReset = (e) => {
     e.preventDefault();
-    showToast(`Password reset link sent to ${resetEmail}`);
+    showToast(`Password reset instructions requested for ${resetEmail}`);
     setForgotMode(false);
     setResetEmail('');
   };
@@ -42,6 +52,18 @@ export default function Login() {
                   : 'Sign in to access your Tripora trips and saved destinations.'}
               </p>
             </div>
+
+            {!apiOnline && !forgotMode && (
+              <div className="alert alert-info py-2 small" role="status">
+                Offline demo mode: start the backend API to authenticate against MySQL.
+              </div>
+            )}
+
+            {error && (
+              <div className="alert alert-danger py-2 small" role="alert">
+                {error}
+              </div>
+            )}
 
             {forgotMode ? (
               <form onSubmit={handleReset}>
@@ -94,26 +116,33 @@ export default function Login() {
                   <input
                     type="password"
                     className="form-control"
+                    placeholder="Enter your password"
                     required
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                   />
                 </div>
 
-                <div className="mb-4">
-                  <label className="form-label small fw-semibold text-navy">Sign in as</label>
-                  <select
-                    className="form-select"
-                    value={role}
-                    onChange={(e) => setRole(e.target.value)}
-                  >
-                    <option value="User">Traveler (User)</option>
-                    <option value="Admin">Administrator (Admin)</option>
-                  </select>
-                </div>
+                {!apiOnline && (
+                  <div className="mb-4">
+                    <label className="form-label small fw-semibold text-navy">Sign in as (demo)</label>
+                    <select
+                      className="form-select"
+                      value={role}
+                      onChange={(e) => setRole(e.target.value)}
+                    >
+                      <option value="User">Traveler (User)</option>
+                      <option value="Admin">Administrator (Admin)</option>
+                    </select>
+                  </div>
+                )}
 
-                <button type="submit" className="btn btn-tripora-primary w-100 py-2 mb-3">
-                  Sign In
+                <button
+                  type="submit"
+                  className="btn btn-tripora-primary w-100 py-2 mb-3"
+                  disabled={submitting}
+                >
+                  {submitting ? 'Signing In...' : 'Sign In'}
                 </button>
 
                 <p className="text-center small text-muted mb-0">
