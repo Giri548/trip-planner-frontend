@@ -1,14 +1,30 @@
 import React, { useState } from 'react';
 import { useApp } from '../context/AppContext';
+import { api } from '../services/api';
 
 export default function Contact() {
-  const { showToast } = useApp();
+  const { showToast, apiOnline } = useApp();
   const [form, setForm] = useState({ name: '', email: '', subject: '', message: '' });
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState('');
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    showToast('Thank you! Your message has been sent.');
-    setForm({ name: '', email: '', subject: '', message: '' });
+    setError('');
+    setSubmitting(true);
+    try {
+      if (apiOnline) {
+        const res = await api.contact.submit(form);
+        showToast(res?.message || 'Thank you! Your message has been sent.');
+      } else {
+        showToast('Message captured in demo mode. Start the backend API to persist inquiries.');
+      }
+      setForm({ name: '', email: '', subject: '', message: '' });
+    } catch (err) {
+      setError(err?.message || 'Unable to send message right now.');
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
@@ -65,6 +81,11 @@ export default function Contact() {
           <div className="col-lg-7">
             <form className="tripora-card p-4" onSubmit={handleSubmit}>
               <h4 className="fw-bold mb-3">Send a Message</h4>
+              {error && (
+                <div className="alert alert-danger py-2 small" role="alert">
+                  {error}
+                </div>
+              )}
               <div className="row g-3">
                 <div className="col-md-6">
                   <label className="form-label small fw-semibold text-navy">Your Name</label>
@@ -99,15 +120,20 @@ export default function Contact() {
                   <textarea
                     className="form-control"
                     rows="4"
+                    minLength={10}
                     required
                     value={form.message}
                     onChange={(e) => setForm({ ...form, message: e.target.value })}
                   ></textarea>
                 </div>
                 <div className="col-12 pt-2">
-                  <button type="submit" className="btn btn-tripora-primary px-4">
+                  <button
+                    type="submit"
+                    className="btn btn-tripora-primary px-4"
+                    disabled={submitting}
+                  >
                     <i className="bi bi-send me-2"></i>
-                    Send Message
+                    {submitting ? 'Sending...' : 'Send Message'}
                   </button>
                 </div>
               </div>
